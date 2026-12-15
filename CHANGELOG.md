@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] 
+## [0.16.0] - 2026-12-15
 
 ### Added
 - Add logic to provide previous action color, disabled alpha and limit reached callbacks in Quantity Changer in UI module
