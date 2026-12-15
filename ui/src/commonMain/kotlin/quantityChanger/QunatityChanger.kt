@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
@@ -39,8 +41,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -59,6 +63,7 @@ fun QuantityChanger(
     onMinimumReached: () -> Unit = {},
     onMaximumReached: () -> Unit = {},
     onInvalidMultiple: () -> Unit = {},
+    focusRequester: FocusRequester? = null,
 ) {
     var previousQuantity by remember { mutableStateOf(currentQuantity) }
     var text by remember { mutableStateOf(currentQuantity.toString()) }
@@ -185,6 +190,7 @@ fun QuantityChanger(
                 text = text,
                 onTextChange = { text = it },
                 onCommit = { commitText() },
+                focusRequester = focusRequester,
                 quantityChangerConfig = quantityChangerConfig,
                 onMaximumReached = onMaximumReached,
             )
@@ -261,6 +267,7 @@ private fun EditableQuantity(
     text: String,
     onTextChange: (String) -> Unit,
     onCommit: () -> Unit,
+    focusRequester: FocusRequester?,
     quantityChangerConfig: QuantityChangerConfig,
     onMaximumReached: () -> Unit,
 ) {
@@ -283,13 +290,14 @@ private fun EditableQuantity(
         modifier = modifier
             .padding(quantityChangerConfig.centerPaddingValues)
             .width(textWidth)
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged {
                 if (focused && !it.isFocused) onCommit()
                 focused = it.isFocused
             },
-        value = text,
+        value = TextFieldValue(text = text, selection = TextRange(text.length)),
         onValueChange = { value ->
-            val digits = value.filter { it.isDigit() }
+            val digits = value.text.filter { it.isDigit() }
                 .trimStart('0')
                 .take(quantityChangerConfig.maximum.toString().length)
             val number = digits.toIntOrNull()
