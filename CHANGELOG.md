@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] 
+## [0.17.2] - 2026-12-15
 
 ### Added
 - Add logic to provide focus requester and keep cursor at end in Quantity Changer in UI module
