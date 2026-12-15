@@ -39,6 +39,7 @@ data class QuantityChangerConfig(
     val prevActionBackgroundColor: Color? = null,
     val prevActionIconTint: Color? = null,
     val disabledAlpha: Float = 1f,
+    val editable: Boolean = false,
 ) {
     companion object {
         @get:ReadOnlyComposable
