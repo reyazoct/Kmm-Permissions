@@ -36,6 +36,9 @@ data class QuantityChangerConfig(
     val incrementer: Int,
     val maximum: Int,
     val minimum: Int,
+    val prevActionBackgroundColor: Color? = null,
+    val prevActionIconTint: Color? = null,
+    val disabledAlpha: Float = 1f,
 ) {
     companion object {
         @get:ReadOnlyComposable

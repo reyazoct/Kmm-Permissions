@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
@@ -42,6 +43,8 @@ fun QuantityChanger(
     quantityTransformer: (Int) -> String,
     onQuantityChange: (Int) -> Unit,
     quantityChangerConfig: QuantityChangerConfig,
+    onMinimumReached: () -> Unit = {},
+    onMaximumReached: () -> Unit = {},
 ) {
     var previousQuantity by remember { mutableStateOf(currentQuantity) }
     val transitionSpecPair = remember {
@@ -73,8 +76,9 @@ fun QuantityChanger(
         val previousIconShape = quantityChangerConfig.actionShape
         Icon(
             modifier = Modifier
+                .alpha(if (currentQuantity <= quantityChangerConfig.minimum) quantityChangerConfig.disabledAlpha else 1f)
                 .background(
-                    color = quantityChangerConfig.actionBackgroundColor,
+                    color = quantityChangerConfig.prevActionBackgroundColor ?: quantityChangerConfig.actionBackgroundColor,
                     shape = previousIconShape,
                 )
                 .border(
@@ -89,7 +93,8 @@ fun QuantityChanger(
                                 while (true) {
                                     val newQuantity = previousQuantity - quantityChangerConfig.incrementer
                                     if (newQuantity < quantityChangerConfig.minimum) {
-                                        onQuantityChange(quantityChangerConfig.minimum)
+                                        if (previousQuantity <= quantityChangerConfig.minimum) onMinimumReached()
+                                        else onQuantityChange(quantityChangerConfig.minimum)
                                         break
                                     }
                                     onQuantityChange(newQuantity)
@@ -106,7 +111,7 @@ fun QuantityChanger(
                 ),
             imageVector = quantityChangerConfig.prevIcon,
             contentDescription = null,
-            tint = quantityChangerConfig.actionIconTint,
+            tint = quantityChangerConfig.prevActionIconTint ?: quantityChangerConfig.actionIconTint,
         )
         AnimatedContent(
             modifier = Modifier.background(
@@ -130,6 +135,7 @@ fun QuantityChanger(
         else quantityChangerConfig.actionShape.flip()
         Icon(
             modifier = Modifier
+                .alpha(if (currentQuantity >= quantityChangerConfig.maximum) quantityChangerConfig.disabledAlpha else 1f)
                 .background(
                     color = quantityChangerConfig.actionBackgroundColor,
                     shape = nextIconShape
@@ -146,7 +152,8 @@ fun QuantityChanger(
                                 while (true) {
                                     val newQuantity = previousQuantity + quantityChangerConfig.incrementer
                                     if (newQuantity > quantityChangerConfig.maximum) {
-                                        onQuantityChange(quantityChangerConfig.maximum)
+                                        if (previousQuantity >= quantityChangerConfig.maximum) onMaximumReached()
+                                        else onQuantityChange(quantityChangerConfig.maximum)
                                         break
                                     }
                                     onQuantityChange(previousQuantity + quantityChangerConfig.incrementer)
