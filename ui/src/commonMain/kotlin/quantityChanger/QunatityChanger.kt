@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,6 +61,12 @@ fun QuantityChanger(
     onInvalidMultiple: () -> Unit = {},
 ) {
     var previousQuantity by remember { mutableStateOf(currentQuantity) }
+    var text by remember { mutableStateOf(currentQuantity.toString()) }
+    val config by rememberUpdatedState(quantityChangerConfig)
+    val latestOnQuantityChange by rememberUpdatedState(onQuantityChange)
+    val latestOnMinimumReached by rememberUpdatedState(onMinimumReached)
+    val latestOnMaximumReached by rememberUpdatedState(onMaximumReached)
+    val latestOnInvalidMultiple by rememberUpdatedState(onInvalidMultiple)
     val transitionSpecPair = remember {
         val animationDuration = 250
         val tweenSpecInt = tween<IntOffset>(durationMillis = animationDuration)
@@ -80,6 +87,38 @@ fun QuantityChanger(
             transitionSpecPair.second
         }
     }
+
+    fun validate(typed: Int): Int = when {
+        typed > config.maximum -> {
+            latestOnMaximumReached()
+            config.maximum
+        }
+
+        typed < config.minimum -> {
+            latestOnMinimumReached()
+            config.minimum
+        }
+
+        typed % config.incrementer != 0 -> {
+            latestOnInvalidMultiple()
+            (typed / config.incrementer) * config.incrementer
+        }
+
+        else -> typed
+    }
+
+    fun pendingQuantity(): Int {
+        if (!config.editable || text == previousQuantity.toString()) return previousQuantity
+        val value = validate(text.toIntOrNull() ?: 0)
+        text = value.toString()
+        return value
+    }
+
+    fun commitText() {
+        val value = pendingQuantity()
+        if (value != previousQuantity) latestOnQuantityChange(value)
+    }
+
     val scope = rememberCoroutineScope()
     Row(
         modifier = modifier,
@@ -102,15 +141,21 @@ fun QuantityChanger(
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onPress = {
+                            var base = pendingQuantity()
                             val job = scope.launch {
                                 while (true) {
-                                    val newQuantity = previousQuantity - quantityChangerConfig.incrementer
-                                    if (newQuantity < quantityChangerConfig.minimum) {
-                                        if (previousQuantity <= quantityChangerConfig.minimum) onMinimumReached()
-                                        else onQuantityChange(quantityChangerConfig.minimum)
+                                    val newQuantity = base - config.incrementer
+                                    if (newQuantity < config.minimum) {
+                                        if (base <= config.minimum) {
+                                            if (base != previousQuantity) latestOnQuantityChange(base)
+                                            latestOnMinimumReached()
+                                        } else {
+                                            latestOnQuantityChange(config.minimum)
+                                        }
                                         break
                                     }
-                                    onQuantityChange(newQuantity)
+                                    latestOnQuantityChange(newQuantity)
+                                    base = newQuantity
                                     delay(250)
                                 }
                             }
@@ -137,12 +182,11 @@ fun QuantityChanger(
         if (quantityChangerConfig.editable) {
             EditableQuantity(
                 modifier = centerModifier,
-                currentQuantity = currentQuantity,
-                onQuantityChange = onQuantityChange,
+                text = text,
+                onTextChange = { text = it },
+                onCommit = { commitText() },
                 quantityChangerConfig = quantityChangerConfig,
-                onMinimumReached = onMinimumReached,
                 onMaximumReached = onMaximumReached,
-                onInvalidMultiple = onInvalidMultiple,
             )
         } else {
             AnimatedContent(
@@ -174,15 +218,21 @@ fun QuantityChanger(
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onPress = {
+                            var base = pendingQuantity()
                             val job = scope.launch {
                                 while (true) {
-                                    val newQuantity = previousQuantity + quantityChangerConfig.incrementer
-                                    if (newQuantity > quantityChangerConfig.maximum) {
-                                        if (previousQuantity >= quantityChangerConfig.maximum) onMaximumReached()
-                                        else onQuantityChange(quantityChangerConfig.maximum)
+                                    val newQuantity = base + config.incrementer
+                                    if (newQuantity > config.maximum) {
+                                        if (base >= config.maximum) {
+                                            if (base != previousQuantity) latestOnQuantityChange(base)
+                                            latestOnMaximumReached()
+                                        } else {
+                                            latestOnQuantityChange(config.maximum)
+                                        }
                                         break
                                     }
-                                    onQuantityChange(previousQuantity + quantityChangerConfig.incrementer)
+                                    latestOnQuantityChange(newQuantity)
+                                    base = newQuantity
                                     delay(250)
                                 }
                             }
@@ -201,48 +251,26 @@ fun QuantityChanger(
     }
     LaunchedEffect(currentQuantity) {
         previousQuantity = currentQuantity
+        text = currentQuantity.toString()
     }
 }
 
 @Composable
 private fun EditableQuantity(
     modifier: Modifier,
-    currentQuantity: Int,
-    onQuantityChange: (Int) -> Unit,
+    text: String,
+    onTextChange: (String) -> Unit,
+    onCommit: () -> Unit,
     quantityChangerConfig: QuantityChangerConfig,
-    onMinimumReached: () -> Unit,
     onMaximumReached: () -> Unit,
-    onInvalidMultiple: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
-    var text by remember { mutableStateOf(currentQuantity.toString()) }
     var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(currentQuantity) {
-        text = currentQuantity.toString()
-    }
 
-    fun commit() {
-        val typed = text.toIntOrNull() ?: 0
-        val value = when {
-            typed > quantityChangerConfig.maximum -> {
-                onMaximumReached()
-                quantityChangerConfig.maximum
-            }
-
-            typed < quantityChangerConfig.minimum -> {
-                onMinimumReached()
-                quantityChangerConfig.minimum
-            }
-
-            typed % quantityChangerConfig.incrementer != 0 -> {
-                onInvalidMultiple()
-                (typed / quantityChangerConfig.incrementer) * quantityChangerConfig.incrementer
-            }
-
-            else -> typed
-        }
-        text = value.toString()
-        if (value != currentQuantity) onQuantityChange(value)
+    LaunchedEffect(text) {
+        if (!focused || text.isEmpty()) return@LaunchedEffect
+        delay(500)
+        onCommit()
     }
 
     val textStyle = quantityChangerConfig.textStyle.copy(textAlign = TextAlign.Center)
@@ -256,7 +284,7 @@ private fun EditableQuantity(
             .padding(quantityChangerConfig.centerPaddingValues)
             .width(textWidth)
             .onFocusChanged {
-                if (focused && !it.isFocused) commit()
+                if (focused && !it.isFocused) onCommit()
                 focused = it.isFocused
             },
         value = text,
@@ -265,12 +293,14 @@ private fun EditableQuantity(
                 .trimStart('0')
                 .take(quantityChangerConfig.maximum.toString().length)
             val number = digits.toIntOrNull()
-            text = if (number != null && number > quantityChangerConfig.maximum) {
-                onMaximumReached()
-                quantityChangerConfig.maximum.toString()
-            } else {
-                digits
-            }
+            onTextChange(
+                if (number != null && number > quantityChangerConfig.maximum) {
+                    onMaximumReached()
+                    quantityChangerConfig.maximum.toString()
+                } else {
+                    digits
+                }
+            )
         },
         textStyle = textStyle,
         singleLine = true,
