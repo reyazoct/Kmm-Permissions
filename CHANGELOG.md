@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] 
+## [0.17.0] - 2026-12-15
 
 ### Added
 - Add logic to edit quantity with keyboard and validate it in Quantity Changer in UI module
