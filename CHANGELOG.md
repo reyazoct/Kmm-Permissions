@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file.
 ### Added
 - Add logic to provide previous action color, disabled alpha and limit reached callbacks in Quantity Changer in UI module
 
+### Fixed
+- Fix decimal rounding and negative amount in Amount Text in UI module
+
 ---
 
 ## [0.15.0] - 2025-10-05

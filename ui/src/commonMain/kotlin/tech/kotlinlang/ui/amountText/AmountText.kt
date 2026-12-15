@@ -23,7 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
+import kotlin.math.absoluteValue
+import kotlin.math.roundToLong
 
 @Composable
 fun AmountText(
@@ -81,15 +82,16 @@ fun AmountText(
         targetState = amount,
         transitionSpec = { transitionSpec },
     ) { target ->
-        val integerPart = remember(target) { formatStringWithCommas(target.toInt().toString()) }
-        val decimalPart = remember(target) {
-            val roundedAmount = (target * 100).roundToInt() / 100.0
-            val dec = ((roundedAmount - target.toInt()) * 100).toInt()
+        val cents = remember(target) { (target * 100).roundToLong() }
+        val integerPart = remember(cents) { formatStringWithCommas((cents.absoluteValue / 100).toString()) }
+        val decimalPart = remember(cents) {
+            val dec = cents.absoluteValue % 100
             if (dec > 0) ".${dec.toString().padStart(2, '0')}" else null
         }
         Text(
             modifier = Modifier,
             text = buildAnnotatedString {
+                if (cents < 0) append("-")
                 withStyle(
                     style.toSpanStyle().copy(
                         fontSize = symbolFontWeightAndSize.second,
