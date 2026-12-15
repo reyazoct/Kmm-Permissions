@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] 
+## [0.17.1] - 2026-12-15
 
 ### Fixed
 - Fix typed quantity applying only on done and actions ignoring typed quantity in Quantity Changer in UI module
