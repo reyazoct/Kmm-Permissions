@@ -10,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -35,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
@@ -185,15 +187,34 @@ fun QuantityChanger(
             shape = quantityChangerConfig.centerShape,
         )
         if (quantityChangerConfig.editable) {
-            EditableQuantity(
+            val showAnimatedText = text == previousQuantity.toString() || text == currentQuantity.toString()
+            Box(
                 modifier = centerModifier,
-                text = text,
-                onTextChange = { text = it },
-                onCommit = { commitText() },
-                focusRequester = focusRequester,
-                quantityChangerConfig = quantityChangerConfig,
-                onMaximumReached = onMaximumReached,
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                EditableQuantity(
+                    modifier = Modifier,
+                    text = text,
+                    hideText = showAnimatedText,
+                    onTextChange = { text = it },
+                    onCommit = { commitText() },
+                    focusRequester = focusRequester,
+                    quantityChangerConfig = quantityChangerConfig,
+                    onMaximumReached = onMaximumReached,
+                )
+                if (showAnimatedText) {
+                    AnimatedContent(
+                        targetState = currentQuantity,
+                        transitionSpec = { transitionSpec },
+                    ) { value ->
+                        Text(
+                            modifier = Modifier.padding(quantityChangerConfig.centerPaddingValues),
+                            text = value.toString(),
+                            style = quantityChangerConfig.textStyle,
+                        )
+                    }
+                }
+            }
         } else {
             AnimatedContent(
                 modifier = centerModifier,
@@ -265,6 +286,7 @@ fun QuantityChanger(
 private fun EditableQuantity(
     modifier: Modifier,
     text: String,
+    hideText: Boolean,
     onTextChange: (String) -> Unit,
     onCommit: () -> Unit,
     focusRequester: FocusRequester?,
@@ -280,7 +302,10 @@ private fun EditableQuantity(
         onCommit()
     }
 
-    val textStyle = quantityChangerConfig.textStyle.copy(textAlign = TextAlign.Center)
+    val textStyle = quantityChangerConfig.textStyle.copy(
+        textAlign = TextAlign.Center,
+        color = if (hideText) Color.Transparent else quantityChangerConfig.textStyle.color,
+    )
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val textWidth = with(density) {

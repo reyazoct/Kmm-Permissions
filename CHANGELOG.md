@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] 
+
+### Added
+- Add logic to animate quantity in editable mode in Quantity Changer in UI module
+
+---
+
 ## [0.17.2] - 2026-12-15
 
 ### Added
