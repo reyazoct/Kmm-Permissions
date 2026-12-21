@@ -1,14 +1,44 @@
-## KMM Permission
+## Kotlinlang Libraries
 
 ![Maven Central Version](https://img.shields.io/maven-central/v/tech.kotlinlang/permission?style=for-the-badge&logo=jetpackcompose&logoColor=FFFFFF)
 
-### Permissions Library for Compose Multiplatform
+### Compose Multiplatform libraries for Android, iOS and Web
 
-Kmm-Permissions is a Kotlin Multiplatform library designed to simplify permission handling in Android and iOS applications. By providing a unified API, it enables developers to manage permissions seamlessly across both platforms.
+A set of small Kotlin Multiplatform libraries for Compose Multiplatform apps: permissions, camera, QR codes, images, PDFs, geocoding and UI components. Each library is published separately under the `tech.kotlinlang` group, so add only what you need. All libraries share one version.
 
-## How to use
+| Library     | Artifact                         | Android | iOS | Web (wasmJs) | What it does                                      |
+|-------------|----------------------------------|---------|-----|--------------|---------------------------------------------------|
+| Permission  | `tech.kotlinlang:permission`     | ✅       | ✅   | ✅            | Check and request permissions, fetch location     |
+| Camera      | `tech.kotlinlang:camera`         | ✅       | ✅   | ✅            | Camera preview, flash, image capture and analysis |
+| Camera QR   | `tech.kotlinlang:camera.qr`      | ✅       | ✅   | ✅            | Scan QR codes from the camera preview             |
+| QR Code     | `tech.kotlinlang:qrcode`         | ✅       | ✅   | ✅            | Generate and draw QR codes                        |
+| UI          | `tech.kotlinlang:ui`             | ✅       | ✅   | ✅            | `AmountText` and `QuantityChanger` components     |
+| Image       | `tech.kotlinlang:image`          | ✅       | ✅   | ✅            | Load and show images from a URL                   |
+| PDF Viewer  | `tech.kotlinlang:pdfviewer`      | ✅       | ✅   | ✅            | Load and show PDFs from a URL                     |
+| Geocoder    | `tech.kotlinlang:geocoder`       | ✅       | ✅   | ❌            | Reverse geocode coordinates to city, state, country |
 
-1. Add the KMM Permissions dependency to your project's `build.gradle.kts` file.
+## Installation
+
+Add the libraries you need to `commonMain` in your `build.gradle.kts`. Replace `<version>` with the latest version from the badge above.
+
+```kotlin
+commonMain.dependencies {
+    implementation("tech.kotlinlang:permission:<version>")
+    implementation("tech.kotlinlang:camera:<version>")
+    implementation("tech.kotlinlang:camera.qr:<version>")
+    implementation("tech.kotlinlang:qrcode:<version>")
+    implementation("tech.kotlinlang:ui:<version>")
+    implementation("tech.kotlinlang:image:<version>")
+    implementation("tech.kotlinlang:pdfviewer:<version>")
+    implementation("tech.kotlinlang:geocoder:<version>")
+}
+```
+
+## Permission
+
+Check and request location, notification and camera permissions, and fetch the last known location, with one API on every platform.
+
+1. Add the Permission dependency to your project's `build.gradle.kts` file.
 
     ```kotlin
     commonMain.dependencies {
@@ -77,32 +107,7 @@ Kmm-Permissions is a Kotlin Multiplatform library designed to simplify permissio
     val locationRequestResult = locationHelper.fetchLastKnownLocation()
     ```
 
-
-## QR Code
-
-Generate and draw QR codes in common code, on Android, iOS and Web.
-
-```kotlin
-commonMain.dependencies {
-  implementation("tech.kotlinlang:qrcode:<version>")
-}
-```
-
-```kotlin
-// Draw
-QrCode(
-    modifier = Modifier.size(160.dp),
-    data = "https://kotlinlang.tech",
-    color = Color.Black,
-    errorCorrection = QrErrorCorrection.Low,
-)
-
-// Or read the module grid
-val matrix = QrCodeMatrix.encode("https://kotlinlang.tech")
-val isDark = matrix.isDark(x = 0, y = 0)
-```
-
-## Useful Permission Results
+### Permission Results
 
 #### List of Location Permission Result States
 
@@ -134,6 +139,154 @@ val isDark = matrix.isDark(x = 0, y = 0)
 | 2      | LocationRequestResult.PermissionFailure | This returns when location permission is not granted location                             |
 | 3      | CameraPermissionResult.Granted          | This returns when device is not fetched location from very long time or any failure occur |
 
+## Camera
+
+Show a camera preview, toggle the flash, capture an image and analyse frames. Needs the camera permission from the [Permission](#permission) library.
+
+```kotlin
+val cameraHelper = remember { getCameraHelper() }
+
+// Preview with a frame analyser. Pass EmptyImageAnalyserHolder.getInstance() when you don't need one.
+cameraHelper.CameraContent(
+    modifier = Modifier.fillMaxSize(),
+    imageAnalyser = imageAnalyser,
+)
+
+cameraHelper.enableFlash(switchOn = true)
+
+// Suspend function, returns an ImageBitmap
+val image = cameraHelper.captureImage()
+```
+
+## Camera QR
+
+Scan QR codes from the camera preview. Use it with the [Camera](#camera) library.
+
+```kotlin
+val qrCodeImageAnalyser = remember { QrCodeImageAnalyserHolder.getInstance() }
+
+LaunchedEffect(Unit) {
+    qrCodeImageAnalyser.setListener { scannedText ->
+        // Use the scanned text
+    }
+}
+
+cameraHelper.CameraContent(
+    modifier = Modifier.fillMaxSize(),
+    imageAnalyser = qrCodeImageAnalyser,
+)
+```
+
+On Web the analyser is a placeholder and does not scan yet.
+
+## QR Code
+
+Generate and draw QR codes in common code. The encoder is pure Kotlin, so there is no platform setup.
+
+```kotlin
+// Draw. The code fills the smaller side of the given space, without a quiet zone.
+QrCode(
+    modifier = Modifier.size(160.dp),
+    data = "https://kotlinlang.tech",
+    color = Color.Black,
+    backgroundColor = Color.White,
+    errorCorrection = QrErrorCorrection.Low,
+)
+
+// Or read the module grid to draw it yourself
+val matrix = QrCodeMatrix.encode("https://kotlinlang.tech", QrErrorCorrection.Medium)
+val isDark = matrix.isDark(x = 0, y = 0)
+```
+
+| Error Correction             | Recovers      |
+|------------------------------|---------------|
+| `QrErrorCorrection.Low`      | About 7%      |
+| `QrErrorCorrection.Medium`   | About 15%     |
+| `QrErrorCorrection.Quartile` | About 25%     |
+| `QrErrorCorrection.High`     | About 30%     |
+
+`QrCodeMatrix.encode` picks the smallest QR version that fits and throws `IllegalArgumentException` when the data is too long for version 40.
+
+## UI
+
+### AmountText
+
+Shows an amount with a currency symbol and Indian digit grouping, with smaller symbol and decimals. Changes animate up or down.
+
+```kotlin
+AmountText(
+    amount = 1234.5,
+    style = LocalTextStyle.current.copy(fontSize = 20.sp),
+)
+
+// Change the defaults for a subtree
+CompositionLocalProvider(
+    AmountTextConfigLocal provides AmountTextConfig.Default.copy(symbolRatio = 0.7),
+) {
+    AmountText(amount = 99.0)
+}
+```
+
+### QuantityChanger
+
+A minus / quantity / plus control with limits, steps and optional keyboard editing.
+
+```kotlin
+QuantityChanger(
+    currentQuantity = quantity,
+    quantityTransformer = { "$it pcs" },
+    onQuantityChange = { quantity = it },
+    quantityChangerConfig = QuantityChangerConfig.Default.copy(
+        minimum = 0,
+        maximum = 10,
+        incrementer = 1,
+        editable = true,
+    ),
+    onMinimumReached = { },
+    onMaximumReached = { },
+)
+```
+
+## Image
+
+Load an image from a URL. It shows a progress indicator while loading.
+
+```kotlin
+val kImageState by rememberKImageState(KImageType.Url("https://picsum.photos/500"))
+
+KImage(
+    modifier = Modifier.size(200.dp),
+    contentScale = ContentScale.Crop,
+    kImageState = kImageState,
+)
+```
+
+## PDF Viewer
+
+Load a PDF from a URL and show it. It shows a progress indicator while loading.
+
+```kotlin
+val pdfViewerState by rememberPdfViewerState("https://example.com/file.pdf")
+
+PdfViewer(
+    modifier = Modifier.fillMaxSize(),
+    pdfViewerState = pdfViewerState,
+)
+```
+
+`PdfViewerState` is `Loading`, `Success(bytes)` or `Error(message)`.
+
+## Geocoder
+
+Turn coordinates into a place. Android and iOS only.
+
+```kotlin
+val geocoderHelper = getGeocoderHelper()
+
+// Suspend function, returns null when no place is found
+val geocoderData = geocoderHelper.fetchGeocoderData(latitude = 28.6139, longitude = 77.2090)
+val city = geocoderData?.city
+```
 
 ## About Developer
 
