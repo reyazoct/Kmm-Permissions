@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] 
+
+### Added
+- Add `qrcode` module to generate QR codes in common code with `QrCodeMatrix` and draw them with the `QrCode` composable
+
+---
+
 ## [0.17.3] - 2026-12-15
 
 ### Added

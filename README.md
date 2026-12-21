@@ -78,6 +78,30 @@ Kmm-Permissions is a Kotlin Multiplatform library designed to simplify permissio
     ```
 
 
+## QR Code
+
+Generate and draw QR codes in common code, on Android, iOS and Web.
+
+```kotlin
+commonMain.dependencies {
+  implementation("tech.kotlinlang:qrcode:<version>")
+}
+```
+
+```kotlin
+// Draw
+QrCode(
+    modifier = Modifier.size(160.dp),
+    data = "https://kotlinlang.tech",
+    color = Color.Black,
+    errorCorrection = QrErrorCorrection.Low,
+)
+
+// Or read the module grid
+val matrix = QrCodeMatrix.encode("https://kotlinlang.tech")
+val isDark = matrix.isDark(x = 0, y = 0)
+```
+
 ## Useful Permission Results
 
 #### List of Location Permission Result States

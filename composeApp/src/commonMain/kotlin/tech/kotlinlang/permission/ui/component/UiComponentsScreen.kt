@@ -35,6 +35,7 @@ import kotlin.random.Random
 import tech.kotlinlang.image.KImage
 import tech.kotlinlang.image.KImageType
 import tech.kotlinlang.image.rememberKImageState
+import tech.kotlinlang.qrcode.QrCode
 
 @Composable
 fun UiComponentsScreen() {
@@ -63,6 +64,26 @@ fun UiComponentsScreen() {
         item {
             ImageContent(commonModifier)
         }
+        item {
+            QrCodeContent(commonModifier)
+        }
+    }
+}
+
+@Composable
+private fun QrCodeContent(modifier: Modifier) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        QrCode(
+            modifier = Modifier
+                .fillMaxWidth(0.6F)
+                .aspectRatio(1F),
+            data = "https://kotlinlang.tech",
+            color = Color.Black,
+            backgroundColor = Color.White,
+        )
     }
 }
 
